@@ -542,7 +542,7 @@ impl<'ra, 'tcx> Resolver<'ra, 'tcx> {
         }
     }
 
-    fn resolve_ident_in_scope<'r>(
+    pub(crate) fn resolve_ident_in_scope<'r>(
         mut self: CmResolver<'r, 'ra, 'tcx>,
         ident: IdentKey,
         orig_ident_span: Span,
@@ -826,7 +826,7 @@ impl<'ra, 'tcx> Resolver<'ra, 'tcx> {
         }
     }
 
-    fn maybe_push_ambiguity(
+    pub(crate) fn maybe_push_ambiguity(
         &mut self,
         ident: IdentKey,
         orig_ident_span: Span,

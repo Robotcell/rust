@@ -2340,6 +2340,33 @@ impl<'a, 'b> InvocationCollector<'a, 'b> {
                         self.expand_cfg_attr(&mut node, &attr, pos);
                         continue;
                     }
+                    None if let AttrKind::Normal(normal) = &attr.kind
+                        && let [tool, _, ..] = &*normal.item.path.segments
+                        && self
+                            .cx
+                            .resolver
+                            .registered_attr_tools()
+                            .contains_key(&Ident::with_dummy_span(tool.ident.name)) =>
+                    {
+                        self.cx.expanded_inert_attrs.mark(&attr);
+
+                        if matches!(Node::KIND, AstFragmentKind::Expr | AstFragmentKind::OptExpr) {
+                            self.cfg().maybe_emit_expr_attr_err(&attr, attr.span)
+                        }
+                        if attr.style == AttrStyle::Inner
+                            && !self.cx.ecfg.features.custom_inner_attributes()
+                        {
+                            feature_err(
+                                &self.cx.sess,
+                                sym::custom_inner_attributes,
+                                attr.span,
+                                "custom inner attributes are unstable",
+                            )
+                            .emit();
+                        }
+                        node.visit_attrs(|attrs| attrs.insert(pos, attr));
+                        continue;
+                    }
                     _ => {
                         let annotatable = node.to_annotatable();
                         Node::pre_flat_map_node_collect_attr(
@@ -2438,6 +2465,32 @@ impl<'a, 'b> InvocationCollector<'a, 'b> {
                     }
                     Some(sym::cfg_attr) => {
                         self.expand_cfg_attr(node, &attr, pos);
+                        continue;
+                    }
+                    None if let AttrKind::Normal(normal) = &attr.kind
+                        && let [tool, _, ..] = &*normal.item.path.segments
+                        && self
+                            .cx
+                            .resolver
+                            .registered_attr_tools()
+                            .contains_key(&Ident::with_dummy_span(tool.ident.name)) =>
+                    {
+                        self.cx.expanded_inert_attrs.mark(&attr);
+                        if matches!(Node::KIND, AstFragmentKind::Expr | AstFragmentKind::OptExpr) {
+                            self.cfg().maybe_emit_expr_attr_err(&attr, attr.span)
+                        }
+                        if attr.style == AttrStyle::Inner
+                            && !self.cx.ecfg.features.custom_inner_attributes()
+                        {
+                            feature_err(
+                                &self.cx.sess,
+                                sym::custom_inner_attributes,
+                                attr.span,
+                                "custom inner attributes are unstable",
+                            )
+                            .emit();
+                        }
+                        node.visit_attrs(|attrs| attrs.insert(pos, attr));
                         continue;
                     }
                     _ => {
