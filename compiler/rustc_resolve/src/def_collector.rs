@@ -11,7 +11,7 @@ use rustc_hir::def::Namespace::{TypeNS, ValueNS};
 use rustc_hir::def_id::LocalDefId;
 use rustc_middle::middle::resolve::PerOwnerResolverData;
 use rustc_middle::ty::TyCtxtFeed;
-use rustc_span::{Span, Symbol, span_bug, sym};
+use rustc_span::{Ident, Span, Symbol, span_bug, sym};
 use tracing::{debug, instrument};
 
 use crate::macros::MacroRulesScopeRef;
@@ -557,6 +557,13 @@ impl<'a, 'ra, 'tcx> visit::Visitor<'a> for DefCollector<'a, 'ra, 'tcx> {
                     self.r
                         .builtin_attrs
                         .push((normal.item.path.segments[0].ident, self.parent_scope));
+                } else if let [tool, _, ..] = &*normal.item.path.segments
+                    && self
+                        .r
+                        .registered_attr_tools
+                        .contains_key(&Ident::with_dummy_span(tool.ident.name))
+                {
+                    self.r.tool_attrs.push((normal.item.path.clone(), self.parent_scope));
                 }
             }
             AttrKind::Synthetic(CfgTrace(_) | CfgAttrTrace(_) | TestEntrypoint) => {}
